@@ -89,7 +89,7 @@ Do not commit `work/` (the generated images). Then fill the `[...]` slots in `do
 
 | Problem | Fix |
 |---|---|
-| SD 2.1 download fails (401/404) | The Hugging Face repo may have moved. Find the current SD 2.1-base repo and change `MODELS["sd21"]["model_id"]` in `src/t2i/benchmark.py`. |
+| SD 2.1 download fails (401/404) | The original `stabilityai/stable-diffusion-2-1-base` repo was removed. The code now uses the community mirror `sd2-community/stable-diffusion-2-1-base`. If that also moves, change `MODELS["sd21"]["model_id"]` in `src/t2i/benchmark.py`. |
 | `TypeError ... clip_skip` | diffusers is too old: `%pip install -U diffusers`. |
 | torchmetrics / torch-fidelity error in the metrics cell | Send me the full error. Fallback: compute FID/IS with `pytorch-fid` or `clean-fid`. |
 | CUDA out of memory | Restart the session and re-run; models are loaded one at a time. |

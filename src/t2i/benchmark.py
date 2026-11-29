@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
+# NOTE: the original stabilityai/stable-diffusion-2-1-base repo has been removed from Hugging Face (404).
+# sd2-community hosts a mirror of that release (not affiliated with Stability AI).
 MODELS = {
     "sd15": dict(
         model_id="stable-diffusion-v1-5/stable-diffusion-v1-5",
@@ -32,7 +34,7 @@ MODELS = {
         text_encoder="OpenAI CLIP ViT-L/14",
     ),
     "sd21": dict(
-        model_id="stabilityai/stable-diffusion-2-1-base",
+        model_id="sd2-community/stable-diffusion-2-1-base",
         name="SD 2.1-base",
         text_encoder="OpenCLIP ViT-H/14",
     ),

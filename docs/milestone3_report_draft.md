@@ -23,9 +23,9 @@ checks and a small blind human rating study. No model is trained or fine-tuned i
 |---|---|---|---|
 | SD 1.5 | `stable-diffusion-v1-5/stable-diffusion-v1-5` | OpenAI CLIP ViT-L/14 | last hidden layer (default) |
 | SD 1.5, CLIP-skip 1 | same weights | same encoder | pre-final hidden layer |
-| SD 2.1-base | `stabilityai/stable-diffusion-2-1-base` | OpenCLIP ViT-H/14 | model default |
+| SD 2.1-base | `sd2-community/stable-diffusion-2-1-base` (mirror, see note) | OpenCLIP ViT-H/14 | model default |
 
-All models generate at 512 x 512 in fp16. The "CLIP-skip 1" configuration conditions on the hidden state of the layer before the last
+All models generate at 512 x 512 in fp16. *Provenance note:* the original `stabilityai/stable-diffusion-2-1-base` repository has been removed from Hugging Face, so we used the `sd2-community` mirror of that release; the mirror is not affiliated with Stability AI and we did not independently verify its weights against the original. The "CLIP-skip 1" configuration conditions on the hidden state of the layer before the last
 one (passed through the encoder's final LayerNorm), following the semantics of the diffusers `clip_skip=1` option; the
 unconditional (empty-prompt) embedding used for classifier-free guidance stays at the last layer, as in diffusers. We
 compute these embeddings explicitly (`clip_skip_embeds` in `src/t2i/benchmark.py`) because the library's own option
