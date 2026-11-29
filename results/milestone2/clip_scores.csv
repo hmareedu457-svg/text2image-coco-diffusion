@@ -1,0 +1,20 @@
+group,setting,clipscore
+baseline,prompt 1,27.83
+baseline,prompt 2,26.14
+baseline,prompt 3,26.83
+baseline,prompt 4,29.77
+baseline,prompt 5,27.91
+cfg,3.0,27.91
+cfg,5.0,28.05
+cfg,7.5,27.83
+cfg,10.0,26.53
+cfg,12.0,27.69
+scheduler,dpmpp,27.83
+scheduler,ddim,28.34
+scheduler,euler,27.78
+steps,20,26.27
+steps,30,27.39
+steps,40,28.05
+noise,default_scaled_linear,27.83
+noise,karras_sigmas,28.39
+noise,linear_beta,27.39
