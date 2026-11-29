@@ -25,8 +25,11 @@ checks and a small blind human rating study. No model is trained or fine-tuned i
 | SD 1.5, CLIP-skip 1 | same weights | same encoder | pre-final hidden layer |
 | SD 2.1-base | `stabilityai/stable-diffusion-2-1-base` | OpenCLIP ViT-H/14 | model default |
 
-All models generate at 512 x 512 in fp16. The "CLIP-skip 1" configuration uses the diffusers `clip_skip=1` option, which
-takes the output of the layer before the last one as the conditioning embedding. Because it changes only the embedding
+All models generate at 512 x 512 in fp16. The "CLIP-skip 1" configuration conditions on the hidden state of the layer before the last
+one (passed through the encoder's final LayerNorm), following the semantics of the diffusers `clip_skip=1` option; the
+unconditional (empty-prompt) embedding used for classifier-free guidance stays at the last layer, as in diffusers. We
+compute these embeddings explicitly (`clip_skip_embeds` in `src/t2i/benchmark.py`) because the library's own option
+failed with the transformers version available on Colab. Because it changes only the embedding
 and keeps every other weight and setting fixed, it isolates the effect of the embedding layer. The SD 1.5 versus SD 2.1
 comparison does **not** isolate the text encoder, because the two models also differ in U-Net weights and training data.
 

@@ -64,13 +64,16 @@ def test_select_items_deterministic_and_prefix_stable():
 def test_generate_logs_once_and_resumes(tmp_path):
     cfg, items, pipe = RunConfig("sd15", 7.5, clip_skip=1), _items(4), StubPipe()
     log = tmp_path / "log.csv"
+    fake_embed = lambda pipe, prompt, k: (f"COND:{prompt}:{k}", "UNCOND")  # noqa: E731
     n1 = generate_images(pipe, cfg, items, tmp_path / "img", log, generator_factory=lambda s: s, size=32,
-                         progress=False, sched_hash="abc")
+                         progress=False, sched_hash="abc", embed_fn=fake_embed)
     assert n1 == 4 and len(pipe.calls) == 4
-    assert all(c["clip_skip"] == 1 and c["guidance_scale"] == 7.5 for c in pipe.calls)
+    # CLIP-skip goes through explicit embeddings (diffusers' own clip_skip breaks on transformers 5)
+    assert all(c["prompt_embeds"].startswith("COND:") and c["negative_prompt_embeds"] == "UNCOND"
+               and "clip_skip" not in c and "prompt" not in c and c["guidance_scale"] == 7.5 for c in pipe.calls)
     # resume: nothing regenerated, no duplicate rows
     n2 = generate_images(pipe, cfg, items, tmp_path / "img", log, generator_factory=lambda s: s, size=32,
-                         progress=False)
+                         progress=False, embed_fn=fake_embed)
     assert n2 == 0 and len(pipe.calls) == 4
     df = pd.read_csv(log)
     assert len(df) == 4 and not df.duplicated(["config_id", "image_id"]).any()
@@ -78,7 +81,7 @@ def test_generate_logs_once_and_resumes(tmp_path):
     # a partially finished run continues where it stopped
     image_path(tmp_path / "img", cfg, 3).unlink()
     assert generate_images(pipe, cfg, items, tmp_path / "img", log, generator_factory=lambda s: s, size=32,
-                           progress=False) == 1
+                           progress=False, embed_fn=fake_embed) == 1
 
 
 def test_no_clip_skip_kwarg_when_unset_and_same_seed_same_noise(tmp_path):
@@ -216,7 +219,8 @@ def test_end_to_end_dry_run(tmp_path):
         return FakePipe()
 
     hashes = run_generation(main, sweep, items, items[:6], panel, images, pdir, log, "cpu", load_fn=fake_load,
-                            unload_fn=lambda p: None, generator_factory=lambda s: s)
+                            unload_fn=lambda p: None, generator_factory=lambda s: s,
+                            embed_fn=lambda pipe, prompt, k: ("C", "U"))
     assert loaded == ["sd15", "sd21"] and set(hashes) == {"sd15", "sd21"}   # each pipeline loaded once
     df = pd.read_csv(log)
     assert len(df) == (3 * 12 + 8 * 6) + 11 * 2                                # images + panel rows
@@ -249,3 +253,24 @@ def test_end_to_end_dry_run(tmp_path):
     t_sweep = assemble_table(curve, m_sweep, sweep_clip, {})
     assert len(t_main) == 3 and len(t_sweep) == 10 and (t_sweep["n_images"] == 6).all()
     write_results_markdown(tmp_path / "r.md", t_main, t_sweep, None, None, 12, 6)
+
+
+def test_final_layer_norm_found_by_name_not_path():
+    from t2i.benchmark import _final_layer_norm
+
+    class Enc:
+        def __init__(self, names):
+            self.mods = [(n, object()) for n in names]
+        def named_modules(self):
+            return iter(self.mods)
+
+    old_layout = Enc(["", "text_model", "text_model.encoder", "text_model.final_layer_norm"])
+    new_layout = Enc(["", "embeddings", "encoder", "final_layer_norm"])   # transformers 5 style
+    assert _final_layer_norm(old_layout) is old_layout.mods[-1][1]
+    assert _final_layer_norm(new_layout) is new_layout.mods[-1][1]
+    try:
+        _final_layer_norm(Enc(["", "encoder"]))
+    except AttributeError:
+        pass
+    else:
+        raise AssertionError("expected AttributeError")

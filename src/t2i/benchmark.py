@@ -160,10 +160,44 @@ def image_path(out_dir: str | Path, config: RunConfig, image_id) -> Path:
     return Path(out_dir) / config.cid / f"{image_id}.png"
 
 
+def _final_layer_norm(text_encoder):
+    """Find the text encoder's final LayerNorm by name.
+
+    transformers 5 reorganised ``CLIPTextModel`` (``text_model`` no longer exists), which breaks
+    diffusers' own ``clip_skip`` path, so we locate the module by name instead of a fixed path.
+    """
+    found = [m for n, m in text_encoder.named_modules() if n.split(".")[-1] == "final_layer_norm"]
+    if not found:
+        raise AttributeError("no final_layer_norm found in the text encoder")
+    return found[-1]
+
+
+def clip_skip_embeds(pipe, prompt: str, clip_skip: int):
+    """(conditional, unconditional) prompt embeddings with CLIP-skip, built without diffusers' clip_skip.
+
+    Mirrors diffusers' semantics: the conditional embedding is the hidden state ``clip_skip`` layers
+    before the last, passed through the final LayerNorm; the unconditional (empty-prompt) embedding
+    stays at the last layer, exactly as in diffusers.
+    """
+    import torch
+
+    tok, enc = pipe.tokenizer, pipe.text_encoder
+
+    def ids(text):
+        return tok([text], padding="max_length", max_length=tok.model_max_length, truncation=True,
+                   return_tensors="pt").input_ids.to(enc.device)
+
+    with torch.no_grad():
+        out = enc(ids(prompt), output_hidden_states=True)
+        cond = _final_layer_norm(enc)(out.hidden_states[-(clip_skip + 1)])
+        uncond = enc(ids(""))[0]
+    return cond, uncond
+
+
 def generate_images(pipe, config: RunConfig, items: Sequence[dict], out_dir: str | Path,
                     log_path: str | Path, generator_factory: Optional[Callable[[int], object]] = None,
                     resume: bool = True, size: int = 512, note: str = "", sched_hash: str = "",
-                    progress: bool = True) -> int:
+                    progress: bool = True, embed_fn: Optional[Callable] = None) -> int:
     """Generate one image per item. Existing files are skipped (resume), so reruns are safe."""
     if generator_factory is None:
         import torch
@@ -178,10 +212,13 @@ def generate_images(pipe, config: RunConfig, items: Sequence[dict], out_dir: str
         except Exception:
             pass
     for it in iterator:
-        kwargs = dict(prompt=it["prompt"], num_inference_steps=config.steps, guidance_scale=float(config.cfg),
+        kwargs = dict(num_inference_steps=config.steps, guidance_scale=float(config.cfg),
                       height=size, width=size, generator=generator_factory(it["seed"]))
         if config.clip_skip:
-            kwargs["clip_skip"] = config.clip_skip
+            cond, uncond = (embed_fn or clip_skip_embeds)(pipe, it["prompt"], config.clip_skip)
+            kwargs.update(prompt_embeds=cond, negative_prompt_embeds=uncond)
+        else:
+            kwargs["prompt"] = it["prompt"]
         t0 = time.perf_counter()
         img = pipe(**kwargs).images[0]
         dt = time.perf_counter() - t0
@@ -331,7 +368,8 @@ def assemble_table(configs: Sequence[RunConfig], metrics: dict[str, dict],
 # ------------------------------------------------------------------------- orchestration
 def run_generation(main, sweep, items_main, items_sweep, panel_items, images_dir, panel_dir, log_path,
                    device: str, run_models: Sequence[str] = ("sd15", "sd21"), safety_checker: bool = False,
-                   load_fn=None, unload_fn=None, hash_fn=None, generator_factory=None, size: int = 512) -> dict:
+                   load_fn=None, unload_fn=None, hash_fn=None, generator_factory=None, size: int = 512,
+                   embed_fn=None) -> dict:
     """Generate everything for the models in ``run_models``; one pipeline in memory at a time.
 
     Returns {model_key: scheduler_hash}. Safe to re-run: finished images are skipped.
@@ -345,9 +383,10 @@ def run_generation(main, sweep, items_main, items_sweep, panel_items, images_dir
         jobs = [(c, items_main) for c in main if c.model_key == mk] + \
                [(c, items_sweep) for c in sweep if c.model_key == mk]
         for c, items in jobs:
-            generate_images(pipe, c, items, images_dir, log_path, generator_factory, size=size, sched_hash=sh)
+            generate_images(pipe, c, items, images_dir, log_path, generator_factory, size=size, sched_hash=sh,
+                            embed_fn=embed_fn)
             generate_images(pipe, c, panel_items, panel_dir, log_path, generator_factory, size=size,
-                            sched_hash=sh, note="qualitative_panel")
+                            sched_hash=sh, note="qualitative_panel", embed_fn=embed_fn)
         unload_fn(pipe)
     return hashes
 
