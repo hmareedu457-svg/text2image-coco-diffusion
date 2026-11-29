@@ -62,11 +62,15 @@ Check `git status` first: it should list `src/t2i/benchmark.py`, `plots.py`, `hu
 
 ## Step 3 - the real run
 
-1. Set `SMOKE = False` (and `USE_DRIVE = True` so images survive a disconnect). Keep `N_MAIN = 200`, `N_SWEEP = 100`.
-2. Budget: 1,455 images, about 2.5-3 hours on a T4 (SD 1.5 measured at 6.3 s per image in Milestone 2; the SD 2.1
-   speed is an assumption). If time is short, lower `N_MAIN` to 100 and `N_SWEEP` to 50, but state the smaller N in the report.
-3. If Colab disconnects, reconnect, run the setup cell and the settings cell, then Run all: finished images are skipped.
-4. The metrics are cached in `metrics_main.json` and `metrics_sweep.json`; set `RECOMPUTE = True` to redo them.
+Use a **fresh runtime** so the saved notebook is clean (no restart, hotfix or duplicate-setup cells in it).
+
+1. In Colab: **Runtime > Disconnect and delete runtime**, then reopen `notebooks/03_evaluation.ipynb` from GitHub and set **Runtime > Change runtime type > T4 GPU**.
+2. In the second cell remove the leading `#` from the setup lines (they are safe to re-run: the clone is skipped if the folder exists).
+3. In the settings cell set `SMOKE = False` and `USE_DRIVE = True` (Drive keeps the images if the session disconnects; Colab will ask you to authorise Drive).
+4. **Runtime > Run all** and keep the tab open.
+5. Budget, using speeds measured in the smoke run (SD 1.5 about 5.9 s per image, SD 2.1 about 5.2 s): 1,455 images is about 2.3 hours of generation, plus model downloads and the metrics, so plan for roughly 2.5-3 hours. If time is short, lower `N_MAIN` to 100 and `N_SWEEP` to 50 and state the smaller N in the report.
+6. If Colab disconnects, reconnect, run the setup cell and the settings cell, then **Run cell and below** from the settings cell: finished images are skipped.
+7. The metrics are cached in `metrics_main.json` and `metrics_sweep.json`; set `RECOMPUTE = True` to redo them.
 
 ## Step 4 - human ratings (Section 8)
 
@@ -90,7 +94,7 @@ Do not commit `work/` (the generated images). Then fill the `[...]` slots in `do
 | Problem | Fix |
 |---|---|
 | SD 2.1 download fails (401/404) | The original `stabilityai/stable-diffusion-2-1-base` repo was removed. The code now uses the community mirror `sd2-community/stable-diffusion-2-1-base`. If that also moves, change `MODELS["sd21"]["model_id"]` in `src/t2i/benchmark.py`. |
-| `TypeError ... clip_skip` | diffusers is too old: `%pip install -U diffusers`. |
+| `TypeError ... clip_skip` | No longer used: CLIP-skip embeddings are computed in our own code (`clip_skip_embeds`). |
 | torchmetrics / torch-fidelity error in the metrics cell | Send me the full error. Fallback: compute FID/IS with `pytorch-fid` or `clean-fid`. |
 | CUDA out of memory | Restart the session and re-run; models are loaded one at a time. |
 | Hugging Face rate-limit warnings | Harmless; add an `HF_TOKEN` secret in Colab if downloads are slow. |

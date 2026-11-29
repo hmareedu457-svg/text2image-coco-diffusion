@@ -121,8 +121,14 @@ def get_device() -> str:
 
 
 def scheduler_hash(pipe) -> str:
-    cfg = json.dumps(dict(pipe.scheduler.config), sort_keys=True, default=str)
-    return hashlib.sha1(cfg.encode()).hexdigest()[:10]
+    """Hash of the sampler settings that matter.
+
+    Private keys (``_use_default_values``, ``_class_name`` ...) are ignored: diffusers stores
+    ``_use_default_values`` as a list built from a set, so its order changes between Python
+    sessions and used to make identical samplers hash differently.
+    """
+    cfg = {k: v for k, v in dict(pipe.scheduler.config).items() if not str(k).startswith("_")}
+    return hashlib.sha1(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 
 def load_sd(model_key: str, device: str, safety_checker: bool = False):

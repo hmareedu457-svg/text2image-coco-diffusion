@@ -274,3 +274,17 @@ def test_final_layer_norm_found_by_name_not_path():
         pass
     else:
         raise AssertionError("expected AttributeError")
+
+
+def test_scheduler_hash_ignores_private_keys_and_list_order():
+    from t2i.benchmark import scheduler_hash
+
+    def pipe(cfg):
+        return type("P", (), {"scheduler": type("S", (), {"config": cfg})()})()
+
+    a = pipe({"beta_start": 0.00085, "beta_schedule": "scaled_linear", "_use_default_values": ["x", "y", "z"]})
+    b = pipe({"beta_schedule": "scaled_linear", "beta_start": 0.00085, "_use_default_values": ["z", "x", "y"],
+              "_class_name": "DPMSolverMultistepScheduler"})
+    c = pipe({"beta_start": 0.00085, "beta_schedule": "linear"})       # a REAL difference must change the hash
+    assert scheduler_hash(a) == scheduler_hash(b)
+    assert scheduler_hash(a) != scheduler_hash(c)

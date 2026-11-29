@@ -139,3 +139,15 @@ def image_grid(paths: Sequence[Sequence[str | Path]], row_titles: Sequence[str],
         fig.suptitle(suptitle, y=1.0)
     fig.tight_layout()
     return _save(fig, out_path)
+
+
+def thumb(path, max_width: int = 1100):
+    """Downscaled copy for display in a notebook (the full-size file stays on disk).
+
+    Embedding full-resolution figures made the executed notebook 41 MB.
+    """
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    if im.width > max_width:
+        im = im.resize((max_width, round(im.height * max_width / im.width)), Image.LANCZOS)
+    return im
