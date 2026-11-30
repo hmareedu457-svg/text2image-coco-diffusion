@@ -1,0 +1,24 @@
+{
+  "smoke": false,
+  "n_main": 200,
+  "n_sweep": 100,
+  "steps": 30,
+  "main_cfg": 7.5,
+  "safety_checker": false,
+  "scheduler": "DPMSolverMultistep (dpmsolver++)",
+  "precision": "fp16",
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "diffusers": "0.42.1",
+  "transformers": "5.22.1",
+  "models": {
+    "sd15": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+    "sd21": "sd2-community/stable-diffusion-2-1-base"
+  },
+  "scheduler_hashes": {
+    "sd15": "cfe76d86b3",
+    "sd21": "cfe76d86b3"
+  },
+  "base_seed": 1000,
+  "split_seed": 42
+}

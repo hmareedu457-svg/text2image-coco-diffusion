@@ -1,0 +1,13 @@
+config,image_id,clip_b32,prompt
+SD 1.5 (CFG 7.5),133000,24.76,There is a train that is coming towards us on the rail
+SD 1.5 (CFG 7.5),163640,25.39,"A man has stick, which is holding some bread, between his fingers"
+SD 1.5 (CFG 7.5),162366,25.73,They'll probably tow your car if you don't pay for parking
+SD 1.5 (CFG 7.5),476770,25.82,A man in a baseball game running to base and others trying to tag him out
+"SD 1.5, CLIP-skip 1 (CFG 7.5)",133000,23.21,There is a train that is coming towards us on the rail
+"SD 1.5, CLIP-skip 1 (CFG 7.5)",16249,25.34,It sure is a beautiful day to sit outside and read the paper
+"SD 1.5, CLIP-skip 1 (CFG 7.5)",436617,25.47,a group of people sitting at a long dining table in a restaurant
+"SD 1.5, CLIP-skip 1 (CFG 7.5)",311394,25.55,A infant holding a baby toothbrush in his hand looking at it
+SD 2.1-base (CFG 7.5),311180,24.62,Someone holding out their hand with a pair of scissors on it
+SD 2.1-base (CFG 7.5),162366,25.88,They'll probably tow your car if you don't pay for parking
+SD 2.1-base (CFG 7.5),213035,26.06,Two sets of hands are each holding a cell phone while another hand in the background is holding a glass
+SD 2.1-base (CFG 7.5),133000,26.22,There is a train that is coming towards us on the rail
