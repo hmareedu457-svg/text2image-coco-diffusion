@@ -85,3 +85,7 @@ Branching: `main` is protected; work on `feature/<name>` branches and open pull 
 - The step-count comparison (20/30/40 steps) ran after the linear-beta test and inherited its scheduler settings, so it should not be used.
 - The Milestone 2 baseline (mean CLIPScore 27.70) differs from the Milestone 1 baseline in `results/baseline_v0` (mean 28.21) even though prompts, seeds, steps and guidance match. Milestone 3 uses one reference baseline, stated in its report.
 - `experiment_log.csv` has duplicate step rows, and its `scheduler` column does not show the carried-over settings.
+
+## Milestone 3 (evaluation)
+`notebooks/03_evaluation.ipynb` compares SD 1.5, SD 1.5 with CLIP-skip, and SD 2.1-base (FID, IS, KID, CLIPScore), sweeps the guidance scale, and writes tables, figures and a results draft to `results/milestone3/`.
+Setup: `pip install -r requirements-eval.txt`. Offline tests: `pytest -q`.
