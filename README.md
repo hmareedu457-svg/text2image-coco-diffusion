@@ -44,12 +44,14 @@ jupyter lab notebooks/01_baseline_text_embedding.ipynb
 
 # tests
 pytest -q
+```
+
 LoRA fine-tuning was planned but not done; all results use pretrained models.
 
 ## Data pipeline details
 
 1. Read official `captions_val2017.json`.
-2. **Caption cleaning:** Unicode→ASCII, whitespace collapse, strip quotes and trailing periods, drop captions under 4 or over 40 words (CLIP truncates at 77 tokens), de-duplicate with an image.
+2. **Caption cleaning:** Unicode→ASCII, whitespace collapse, strip quotes and trailing periods, drop captions under 4 or over 40 words (CLIP truncates at 77 tokens), de-duplicate within an image.
 3. **Image filtering:** shorter side ≥ 256 px and ≥ 3 valid captions.
 4. Seeded random sample of *N* images, square centre-crop and resize to 512×512 (SD v1.5 native).
 5. Primary training caption = most descriptive caption (≤ 25 words); all cleaned captions are kept in `captions` for evaluation.
@@ -74,7 +76,7 @@ Everything is seeded: the same command produces the same subset.
 |---|---|---|
 | Data lead | Aditi Kulkarni | `scripts/prepare_data.py`, `src/t2i/data.py`, dataset stats |
 | Modeling lead | Aditya Sai Kumar Kusetti | `src/t2i/generate.py`, pretrained model comparison, guidance sweep |
-| Evaluation lead | Sakshi Pawar | `src/t2i/evaluate.py`, metrics, human study |
+| Evaluation lead | Sakshi Pawar | `src/t2i/evaluate.py`, metrics, bootstrap intervals, blind A/B vote |
 | Integration & docs lead | Hemanth Mareedu | repo, tests, README, final report |
 
 Branching: `main` is protected; work on `feature/<name>` branches and open pull requests. Commit messages: imperative mood, e.g. `Add caption deduplication`.
